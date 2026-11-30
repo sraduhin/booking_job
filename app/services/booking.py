@@ -131,12 +131,6 @@ def _assert_idempotency_match(booking: Booking, event_id: int, count: int) -> No
             409,
             "Idempotency-Key already used with different event_id or count",
         )
-    status = resolve_status(booking)
-    if status in (BookingStatus.cancelled, BookingStatus.expired):
-        raise BookingError(
-            409,
-            f"Idempotency-Key already used by a {status.value} booking",
-        )
 
 
 async def create_booking(

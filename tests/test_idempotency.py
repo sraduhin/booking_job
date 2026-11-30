@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 from httpx import AsyncClient
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import auth_headers, create_booking, set_booking_created_at
@@ -36,7 +37,7 @@ async def test_idempotency_conflict_on_different_payload(
 
 
 async def test_idempotency_after_cancel_does_not_recreate(
-    client: AsyncClient, event_id: int
+    client: AsyncClient, event_id: int, session: AsyncSession
 ) -> None:
     created = await create_booking(
         client, user_id=1, event_id=event_id, count=1, idempotency_key=5003
@@ -50,8 +51,16 @@ async def test_idempotency_after_cancel_does_not_recreate(
     replay = await create_booking(
         client, user_id=1, event_id=event_id, count=1, idempotency_key=5003
     )
-    assert replay.status_code == 409
-    assert "cancelled" in replay.json()["detail"]
+    assert replay.status_code == 201
+    assert replay.json()["id"] == booking_id
+    assert replay.json()["status"] == "cancelled"
+
+    count = await session.scalar(
+        text(
+            "SELECT COUNT(*) FROM bookings WHERE user_id = 1 AND idempotency_key = 5003"
+        )
+    )
+    assert count == 1
 
 
 async def test_idempotency_after_expire_does_not_recreate(
@@ -73,5 +82,13 @@ async def test_idempotency_after_expire_does_not_recreate(
     replay = await create_booking(
         client, user_id=1, event_id=event_id, count=1, idempotency_key=5004
     )
-    assert replay.status_code == 409
-    assert "expired" in replay.json()["detail"]
+    assert replay.status_code == 201
+    assert replay.json()["id"] == booking_id
+    assert replay.json()["status"] == "expired"
+
+    count = await session.scalar(
+        text(
+            "SELECT COUNT(*) FROM bookings WHERE user_id = 1 AND idempotency_key = 5004"
+        )
+    )
+    assert count == 1
