@@ -35,12 +35,12 @@ class User(Base):
 class Booking(Base):
     __tablename__ = "bookings"
     __table_args__ = (
-        UniqueConstraint("user_id", "dedup_id", name="user_dedup_id_idx"),
+        UniqueConstraint("user_id", "idempotency_key", name="user_idempotency_key_idx"),
         CheckConstraint("count >= 1 AND count <= 5", name="bookings_count_check"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    dedup_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    idempotency_key: Mapped[int] = mapped_column(Integer, nullable=False)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id"), nullable=False)
     count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)

@@ -35,7 +35,7 @@ DEBUG=true docker compose up api
 
 При `DEBUG=true` приложение при старте подключается к IDE через `DEBUG_HOST` (`host.docker.internal` из контейнера).
 
-Заголовки: `X-User-Id`, для создания брони ещё `Dedup-Id` (INT).
+Заголовки: `X-User-Id`, для создания брони ещё `Idempotency-Key` (INT).
 
 Авторизацию осознанно не делаю. Была пробная попытка перейти на JWT Bearer, но много что за этим тянется:
  - ручной seed сломал sequence. Плюс менее наглядный механизм самого seed.

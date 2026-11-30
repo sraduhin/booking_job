@@ -25,6 +25,6 @@ class BookingResponse(BaseModel):
     created_at: datetime
     cancelled_at: datetime | None
     expires_at: datetime
-    dedup_id: int
+    idempotency_key: int
 
     model_config = {"from_attributes": True}

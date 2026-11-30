@@ -16,7 +16,7 @@ async def test_hundred_parallel_bookings_fill_exactly_capacity(
             user_id=user_id,
             event_id=event_id,
             count=1,
-            dedup_id=10_000 + user_id,
+            idempotency_key=10_000 + user_id,
         )
 
     tasks = [
@@ -38,12 +38,12 @@ async def test_hundred_parallel_bookings_fill_exactly_capacity(
     assert avail.json()["available"] == 0
 
 
-async def test_parallel_same_dedup_key_returns_same_booking(
+async def test_parallel_same_idempotency_key_returns_same_booking(
     client: AsyncClient, client_b: AsyncClient, event_id: int
 ) -> None:
     async def book(http: AsyncClient):
         return await create_booking(
-            http, user_id=1, event_id=event_id, count=1, dedup_id=777
+            http, user_id=1, event_id=event_id, count=1, idempotency_key=777
         )
 
     responses = await asyncio.gather(
@@ -59,7 +59,7 @@ async def test_confirm_vs_cancel_race(
     client: AsyncClient, client_b: AsyncClient, event_id: int, session: AsyncSession
 ) -> None:
     created = await create_booking(
-        client, user_id=1, event_id=event_id, count=1, dedup_id=888
+        client, user_id=1, event_id=event_id, count=1, idempotency_key=888
     )
     booking_id = created.json()["id"]
 

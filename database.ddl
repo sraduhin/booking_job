@@ -13,7 +13,7 @@ CREATE TABLE users (
 -- бронирования
 CREATE TABLE bookings (
     id SERIAL PRIMARY KEY,
-    dedup_id INT NOT NULL,
+    idempotency_key INT NOT NULL,
     user_id INT NOT NULL REFERENCES users(id),
     event_id INT NOT NULL REFERENCES events(id),
     count INT NOT NULL DEFAULT 1,
@@ -24,4 +24,4 @@ CREATE TABLE bookings (
 );
 
 -- уникальность user + idempotency key
-CREATE UNIQUE INDEX user_dedup_idx ON bookings (user_id, dedup_id);
+CREATE UNIQUE INDEX user_idempotency_key_idx ON bookings (user_id, idempotency_key);

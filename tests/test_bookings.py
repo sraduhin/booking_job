@@ -9,7 +9,7 @@ async def test_create_get_confirm_cancel_flow(
     client: AsyncClient, event_id: int
 ) -> None:
     created = await create_booking(
-        client, user_id=1, event_id=event_id, count=2, dedup_id=1001
+        client, user_id=1, event_id=event_id, count=2, idempotency_key=1001
     )
     assert created.status_code == 201
     body = created.json()
@@ -45,7 +45,7 @@ async def test_cancel_pending_and_rebook(
     client: AsyncClient, event_id: int, session: AsyncSession
 ) -> None:
     created = await create_booking(
-        client, user_id=1, event_id=event_id, count=5, dedup_id=2001
+        client, user_id=1, event_id=event_id, count=5, idempotency_key=2001
     )
     assert created.status_code == 201
     booking_id = created.json()["id"]
@@ -70,23 +70,23 @@ async def test_cancel_pending_and_rebook(
     assert avail_after.json()["available"] == 10
 
     rebook = await create_booking(
-        client, user_id=2, event_id=event_id, count=5, dedup_id=2002
+        client, user_id=2, event_id=event_id, count=5, idempotency_key=2002
     )
     assert rebook.status_code == 201
 
 
 async def test_not_enough_seats(client: AsyncClient, event_id: int) -> None:
     first = await create_booking(
-        client, user_id=1, event_id=event_id, count=5, dedup_id=3001
+        client, user_id=1, event_id=event_id, count=5, idempotency_key=3001
     )
     second = await create_booking(
-        client, user_id=2, event_id=event_id, count=5, dedup_id=3002
+        client, user_id=2, event_id=event_id, count=5, idempotency_key=3002
     )
     assert first.status_code == 201
     assert second.status_code == 201
 
     third = await create_booking(
-        client, user_id=3, event_id=event_id, count=1, dedup_id=3003
+        client, user_id=3, event_id=event_id, count=1, idempotency_key=3003
     )
     assert third.status_code == 409
     assert "Not enough seats" in third.json()["detail"]
@@ -96,7 +96,7 @@ async def test_ownership_foreign_booking_is_404(
     client: AsyncClient, event_id: int
 ) -> None:
     created = await create_booking(
-        client, user_id=1, event_id=event_id, count=1, dedup_id=4001
+        client, user_id=1, event_id=event_id, count=1, idempotency_key=4001
     )
     booking_id = created.json()["id"]
 

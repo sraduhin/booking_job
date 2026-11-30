@@ -162,10 +162,10 @@ def event_id() -> int:
     return 1
 
 
-def auth_headers(user_id: int, dedup_id: int | None = None) -> dict[str, str]:
+def auth_headers(user_id: int, idempotency_key: int | None = None) -> dict[str, str]:
     headers = {"X-User-Id": str(user_id)}
-    if dedup_id is not None:
-        headers["Dedup-Id"] = str(dedup_id)
+    if idempotency_key is not None:
+        headers["Idempotency-Key"] = str(idempotency_key)
     return headers
 
 
@@ -175,12 +175,12 @@ async def create_booking(
     user_id: int,
     event_id: int,
     count: int = 1,
-    dedup_id: int,
+    idempotency_key: int,
 ) -> Response:
     return await client.post(
         "/bookings",
         json={"event_id": event_id, "count": count},
-        headers=auth_headers(user_id, dedup_id),
+        headers=auth_headers(user_id, idempotency_key),
     )
 
 

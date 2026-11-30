@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import cache
 from app.db import get_db
-from app.deps import get_current_user_id, get_dedup_id
+from app.deps import get_current_user_id, get_idempotency_key
 from app.models import Booking
 from app.routers.schemas.bookings import BookingCreate, BookingResponse
 from app.routers.schemas import ErrorResponse
@@ -24,7 +24,7 @@ def to_response(booking: Booking) -> BookingResponse:
         created_at=booking.created_at,
         cancelled_at=booking.cancelled_at,
         expires_at=booking_service.expires_at(booking.created_at),
-        dedup_id=booking.dedup_id,
+        idempotency_key=booking.idempotency_key,
     )
 
 
@@ -42,7 +42,7 @@ async def create_booking(
     payload: BookingCreate,
     session: Annotated[AsyncSession, Depends(get_db)],
     user_id: Annotated[int, Depends(get_current_user_id)],
-    dedup_id: Annotated[int, Depends(get_dedup_id)],
+    idempotency_key: Annotated[int, Depends(get_idempotency_key)],
 ) -> BookingResponse:
     try:
         booking = await booking_service.create_booking(
@@ -50,7 +50,7 @@ async def create_booking(
             user_id=user_id,
             event_id=payload.event_id,
             count=payload.count,
-            dedup_id=dedup_id,
+            idempotency_key=idempotency_key,
         )
     except booking_service.BookingError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc

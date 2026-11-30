@@ -93,16 +93,16 @@ async def _lock_event(session: AsyncSession, event_id: int) -> Event:
     return event
 
 
-async def _get_by_dedup(
+async def _get_by_idempotency_key(
     session: AsyncSession,
     user_id: int,
-    dedup_id: int,
+    idempotency_key: int,
     *,
     for_update: bool = False,
 ) -> Booking | None:
     stmt = select(Booking).where(
         Booking.user_id == user_id,
-        Booking.dedup_id == dedup_id,
+        Booking.idempotency_key == idempotency_key,
     )
     if for_update:
         stmt = stmt.with_for_update()
@@ -125,17 +125,17 @@ async def _get_booking(
     return booking
 
 
-def _assert_dedup_match(booking: Booking, event_id: int, count: int) -> None:
+def _assert_idempotency_match(booking: Booking, event_id: int, count: int) -> None:
     if booking.event_id != event_id or booking.count != count:
         raise BookingError(
             409,
-            "Dedup-Id already used with different event_id or count",
+            "Idempotency-Key already used with different event_id or count",
         )
     status = resolve_status(booking)
     if status in (BookingStatus.cancelled, BookingStatus.expired):
         raise BookingError(
             409,
-            f"Dedup-Id already used by a {status.value} booking",
+            f"Idempotency-Key already used by a {status.value} booking",
         )
 
 
@@ -145,13 +145,15 @@ async def create_booking(
     user_id: int,
     event_id: int,
     count: int,
-    dedup_id: int,
+    idempotency_key: int,
 ) -> Booking:
     await _lock_event(session, event_id)
 
-    existing = await _get_by_dedup(session, user_id, dedup_id, for_update=True)
+    existing = await _get_by_idempotency_key(
+        session, user_id, idempotency_key, for_update=True
+    )
     if existing is not None:
-        _assert_dedup_match(existing, event_id, count)
+        _assert_idempotency_match(existing, event_id, count)
         await session.commit()
         return existing
 
@@ -170,17 +172,17 @@ async def create_booking(
         user_id=user_id,
         event_id=event_id,
         count=count,
-        dedup_id=dedup_id,
+        idempotency_key=idempotency_key,
     )
     session.add(booking)
     try:
         await session.commit()
     except IntegrityError:
         await session.rollback()
-        existing = await _get_by_dedup(session, user_id, dedup_id)
+        existing = await _get_by_idempotency_key(session, user_id, idempotency_key)
         if existing is None:
             raise BookingError(409, "Failed to create booking") from None
-        _assert_dedup_match(existing, event_id, count)
+        _assert_idempotency_match(existing, event_id, count)
         return existing
 
     await session.refresh(booking)

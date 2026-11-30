@@ -19,12 +19,12 @@ async def get_current_user_id(
     return x_user_id
 
 
-async def get_dedup_id(
-    dedup_id: Annotated[int | None, Header(alias="Dedup-Id")] = None,
+async def get_idempotency_key(
+    idempotency_key: Annotated[int | None, Header(alias="Idempotency-Key")] = None,
 ) -> int:
-    if dedup_id is None:
+    if idempotency_key is None:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Dedup-Id header is required",
+            detail="Idempotency-Key header is required",
         )
-    return dedup_id
+    return idempotency_key

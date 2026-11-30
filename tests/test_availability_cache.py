@@ -40,7 +40,7 @@ async def test_create_booking_invalidates_cache(
     assert await redis_client.get(key) is not None
 
     created = await create_booking(
-        client, user_id=1, event_id=event_id, dedup_id=1
+        client, user_id=1, event_id=event_id, idempotency_key=1
     )
     assert created.status_code == 201
     assert await redis_client.get(key) is None
@@ -54,7 +54,7 @@ async def test_cancel_booking_invalidates_cache(
     client: AsyncClient, event_id: int, redis_client: Redis
 ) -> None:
     created = await create_booking(
-        client, user_id=1, event_id=event_id, dedup_id=2
+        client, user_id=1, event_id=event_id, idempotency_key=2
     )
     booking_id = created.json()["id"]
 
@@ -108,7 +108,7 @@ async def test_redis_unavailable_falls_back_to_db(
     assert response.json()["available"] == 10
 
     created = await create_booking(
-        client, user_id=1, event_id=event_id, dedup_id=3
+        client, user_id=1, event_id=event_id, idempotency_key=3
     )
     assert created.status_code == 201
 
@@ -120,7 +120,7 @@ async def test_booking_ignores_stale_cache(
     # Кэш врёт: «ещё 10 мест», хотя в БД мест нет
     for i in range(10):
         resp = await create_booking(
-            client, user_id=i + 1, event_id=event_id, dedup_id=100 + i
+            client, user_id=i + 1, event_id=event_id, idempotency_key=100 + i
         )
         assert resp.status_code == 201
 
@@ -132,7 +132,7 @@ async def test_booking_ignores_stale_cache(
     ] == 10
 
     denied = await create_booking(
-        client, user_id=50, event_id=event_id, dedup_id=999
+        client, user_id=50, event_id=event_id, idempotency_key=999
     )
     assert denied.status_code == 409
     assert denied.json()["detail"] == "Not enough seats available"

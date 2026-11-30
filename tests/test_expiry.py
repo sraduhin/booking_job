@@ -10,7 +10,7 @@ async def test_soft_expiry_blocks_confirm_and_frees_seats(
     client: AsyncClient, event_id: int, session: AsyncSession
 ) -> None:
     created = await create_booking(
-        client, user_id=1, event_id=event_id, count=5, dedup_id=6001
+        client, user_id=1, event_id=event_id, count=5, idempotency_key=6001
     )
     booking_id = created.json()["id"]
 
@@ -33,7 +33,7 @@ async def test_soft_expiry_blocks_confirm_and_frees_seats(
     assert avail.json()["available"] == 10
 
     rebook = await create_booking(
-        client, user_id=2, event_id=event_id, count=5, dedup_id=6002
+        client, user_id=2, event_id=event_id, count=5, idempotency_key=6002
     )
     assert rebook.status_code == 201
 
@@ -42,7 +42,7 @@ async def test_confirm_at_ttl_boundary_uses_db_clock(
     client: AsyncClient, event_id: int, session: AsyncSession
 ) -> None:
     created = await create_booking(
-        client, user_id=1, event_id=event_id, count=1, dedup_id=6003
+        client, user_id=1, event_id=event_id, count=1, idempotency_key=6003
     )
     booking_id = created.json()["id"]
 
@@ -64,7 +64,7 @@ async def test_cancel_expired_is_conflict(
     client: AsyncClient, event_id: int, session: AsyncSession
 ) -> None:
     created = await create_booking(
-        client, user_id=1, event_id=event_id, count=1, dedup_id=6004
+        client, user_id=1, event_id=event_id, count=1, idempotency_key=6004
     )
     booking_id = created.json()["id"]
     await set_booking_created_at(
