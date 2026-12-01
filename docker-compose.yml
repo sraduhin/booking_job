@@ -6,6 +6,7 @@ services:
       POSTGRES_USER: booking
       POSTGRES_PASSWORD: booking
       POSTGRES_DB: booking
+    command: ["postgres", "-c", "max_connections=200"]
     ports:
       - "25432:5432"
     volumes:
