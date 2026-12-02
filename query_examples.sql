@@ -13,8 +13,8 @@ WHERE e.id = $event_id;
 BEGIN;
     SELECT capacity FROM events WHERE id = $event_id FOR UPDATE;
 
-    INSERT INTO bookings (event_id, user_id, dedup_id, count)
-    SELECT $event_id, $user_id, $dedup_id, $count
+    INSERT INTO bookings (event_id, user_id, idempotency_key, count)
+    SELECT $event_id, $user_id, $idempotency_key, $count
     WHERE (
         SELECT COALESCE(SUM(count), 0)
         FROM bookings
