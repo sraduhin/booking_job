@@ -36,6 +36,8 @@ def resolve_status(booking: Booking, *, now: datetime | None = None) -> BookingS
         return BookingStatus.cancelled
     if booking.confirmed:
         return BookingStatus.confirmed
+    if booking.expired:
+        return BookingStatus.expired
     current = now or datetime.now(timezone.utc)
     created = (
         booking.created_at
@@ -53,7 +55,10 @@ def _active_booking_filter(event_id: int):
         Booking.cancelled_at.is_(None),
         (
             (Booking.confirmed.is_(True))
-            | (Booking.created_at > func.clock_timestamp() - ttl_interval())
+            | (
+                Booking.expired.is_(False)
+                & (Booking.created_at > func.clock_timestamp() - ttl_interval())
+            )
         ),
     )
 
@@ -71,14 +76,7 @@ async def get_availability(session: AsyncSession, event_id: int) -> int:
 def occupied_seats_expr(event_id_column=Event.id):
     return (
         select(func.coalesce(func.sum(Booking.count), 0))
-        .where(
-            Booking.event_id == event_id_column,
-            Booking.cancelled_at.is_(None),
-            (
-                (Booking.confirmed.is_(True))
-                | (Booking.created_at > func.clock_timestamp() - ttl_interval())
-            ),
-        )
+        .where(*_active_booking_filter(event_id_column))
         .scalar_subquery()
     )
 
@@ -207,6 +205,7 @@ async def confirm_booking(session: AsyncSession, booking_id: int, user_id: int) 
             Booking.id == booking_id,
             Booking.user_id == user_id,
             Booking.cancelled_at.is_(None),
+            Booking.expired.is_(False),
             Booking.confirmed.is_(False),
             Booking.created_at > func.clock_timestamp() - ttl_interval(),
         )
@@ -250,6 +249,7 @@ async def cancel_booking(
             Booking.id == booking_id,
             Booking.user_id == user_id,
             Booking.cancelled_at.is_(None),
+            Booking.expired.is_(False),
             Booking.confirmed.is_(False),
             Booking.created_at > func.clock_timestamp() - ttl_interval(),
         )

@@ -53,6 +53,12 @@ class Booking(Base):
         DateTime,
         nullable=True,
     )
+    expired: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
     confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     user: Mapped[User] = relationship(back_populates="bookings")

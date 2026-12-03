@@ -29,6 +29,7 @@ services:
       retries: 5
 
   api:
+    image: booking_job:dev
     build:
       context: .
       args:
@@ -58,6 +59,18 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/docs')",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
     command:
       [
         "uvicorn",
@@ -68,3 +81,21 @@ services:
         "8000",
         "--reload",
       ]
+
+  worker:
+    image: booking_job:dev
+    container_name: booking_worker
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://booking:booking@db:5432/booking
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./app:/app/app
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    entrypoint: ["python", "-m", "app.worker"]
